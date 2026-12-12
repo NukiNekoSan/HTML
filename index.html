@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#101418">
+    <title>X 動画・GIF保存</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/utils.js" defer></script>
+    <script src="assets/js/api.js" defer></script>
+    <script src="assets/js/download.js" defer></script>
+    <script src="assets/js/gif.js" defer></script>
+    <script src="assets/js/ui.js" defer></script>
+    <script src="assets/js/main.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>X 動画・GIF保存</h1>
+        <small>修正版 v1.1</small>
+        <p class="muted">
+          公開投稿の動画を検索して、MP4 またはアニメーションGIFとして保存。
+        </p>
+      </header>
+
+      <section class="panel">
+        <form id="searchForm">
+          <label for="url">Xの投稿URL / MP4・GIFの直接URL</label>
+          <input
+            id="url"
+            type="text"
+            inputmode="url"
+            placeholder="https://x.com/…/status/…"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          >
+          <div class="row">
+            <button type="button" class="secondary" id="paste">貼り付け</button>
+            <button type="button" class="secondary" id="clear">クリア</button>
+            <button id="search" type="submit">取得する</button>
+          </div>
+        </form>
+        <p id="status" class="status muted" role="status" aria-live="polite"></p>
+        <small>
+          投稿検索には FxTwitter（v2・旧API）、予備の VxTwitter を順に利用します。投稿IDのみを送信します。
+        </small>
+      </section>
+
+      <div id="results"></div>
+
+      <section class="panel">
+        <h2>端末内の動画をGIFに変換</h2>
+        <p class="muted">
+          直接保存や変換が制限された場合は、動画を端末に保存してから選択してください。
+        </p>
+        <input id="localFile" type="file" accept="video/*,.mp4,.webm">
+        <div id="localResult"></div>
+      </section>
+
+      <p class="muted">自分の投稿や保存の許可がある素材にご利用ください。非公開投稿、削除済み投稿、ライブ配信は対象外です。<a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">APIについて</a></p>
+    </main>
+  </body>
+</html>
