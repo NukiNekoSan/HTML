@@ -17,7 +17,7 @@ function saveBlob(blob, name) {
 }
 
 // ヘッダー取得だけでなく、本文の受信完了までタイムアウトを有効にする。
-async function getBlob(url, expected, report = () => {}) {
+async function getBlob(url, report = () => {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 180000);
   const max = 150 * 1024 * 1024;
@@ -71,18 +71,13 @@ async function getBlob(url, expected, report = () => {}) {
     const encoding = response.headers.get('content-encoding');
     // CORSではContent-Encodingが非公開の場合があるため、圧縮の有無を断定しない。
     if (size !== null && Number.isFinite(size) && size >= 0 &&
-        (encoding === 'identity' || (!encoding && (response.type !== 'cors' || expected === 'mp4'))) && total !== size) {
+        (encoding === 'identity' || !encoding) && total !== size) {
       throw Error('ダウンロードが途中で終了しました。');
     }
-    const blob = new Blob(chunks, { type: expected === 'gif' ? 'image/gif' : 'video/mp4' });
+    const blob = new Blob(chunks, { type: 'video/mp4' });
     report('ファイルの整合性を確認中…');
-    if (expected === 'gif') {
-      await validateGif(blob);
-      await checkGifPreview(blob);
-    } else {
-      await validateMp4(blob);
-      await checkMp4Preview(blob);
-    }
+    await validateMp4(blob);
+    await checkMp4Preview(blob);
     return blob;
   } catch (e) {
     if (e.name === 'AbortError') throw Error('受信がタイムアウトしました。再取得してください。');
@@ -203,7 +198,26 @@ async function checkMp4Preview(blob) {
   }
 }
 
-// ZIP (無圧縮、UTF-8、CRC-32)。MP4の中身を変更せずに別の保存経路を提供する。
+function waitEvent(target, event, action, timeout = 20000) {
+  return new Promise((resolve, reject) => {
+    let timer;
+    const cleanup = () => {
+      clearTimeout(timer);
+      target.removeEventListener(event, done);
+      target.removeEventListener('error', fail);
+    };
+    const done = () => { cleanup(); resolve(); };
+    const fail = () => { cleanup(); reject(Error('メディアの読み込みに失敗しました。')); };
+    target.addEventListener(event, done, { once: true });
+    target.addEventListener('error', fail, { once: true });
+    timer = setTimeout(() => {
+      cleanup(); reject(Error('メディアの読み込みがタイムアウトしました。'));
+    }, timeout);
+    try { action(); } catch (e) { cleanup(); reject(e); }
+  });
+}
+
+// 保存前後の照合用CRC32。
 const crcTable = Uint32Array.from({length: 256}, (_, n) => {
   for (let i = 0; i < 8; i++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n >>> 0;
@@ -213,34 +227,12 @@ function crc32(bytes) {
   for (const b of bytes) crc = crcTable[(crc ^ b) & 255] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
-async function packMedia(blob, name) {
-  const data = new Uint8Array(await blob.arrayBuffer());
-  const filename = new TextEncoder().encode(name.replace(/[\\/\x00-\x1f]/g, '_'));
-  if (!data.length || data.length > 150 * 1024 * 1024 || filename.length > 65535) throw Error('ZIPに格納できないサイズです。');
-  const crc = crc32(data);
-  const local = new Uint8Array(30 + filename.length);
-  const central = new Uint8Array(46 + filename.length);
-  const end = new Uint8Array(22);
-  const l = new DataView(local.buffer), c = new DataView(central.buffer), e = new DataView(end.buffer);
-  const w16 = (v, p, n) => v.setUint16(p, n, true);
-  const w32 = (v, p, n) => v.setUint32(p, n, true);
-  w32(l, 0, 0x04034b50); w16(l, 4, 20); w16(l, 6, 0x800);
-  w16(l, 12, 0x21); w32(l, 14, crc); w32(l, 18, data.length); w32(l, 22, data.length);
-  w16(l, 26, filename.length); local.set(filename, 30);
-  w32(c, 0, 0x02014b50); w16(c, 4, 20); w16(c, 6, 20); w16(c, 8, 0x800);
-  w16(c, 14, 0x21); w32(c, 16, crc); w32(c, 20, data.length); w32(c, 24, data.length);
-  w16(c, 28, filename.length); central.set(filename, 46);
-  w32(e, 0, 0x06054b50); w16(e, 8, 1); w16(e, 10, 1);
-  w32(e, 12, central.length); w32(e, 16, local.length + data.length);
-  return new Blob([local, data, central, end], {type: 'application/zip'});
-}
-
 // OSのファイル選択機能を使える場合、Blob URLを介さず保存する。
 async function writeMediaFile(prepared) {
-  const ext = prepared.name.endsWith('.gif') ? 'gif' : 'mp4';
   const handle = await window.showSaveFilePicker({
     suggestedName: prepared.name,
-    types: [{description: ext.toUpperCase(), accept: {[prepared.blob.type]: ['.' + ext]}}]
+    types: [{description: 'MP4', accept: {'video/mp4': ['.mp4']}}],
+    excludeAcceptAllOption: true
   });
   const writer = await handle.createWritable();
   try { await writer.write(prepared.blob); await writer.close(); }
