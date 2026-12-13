@@ -2,11 +2,17 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#101418">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/icons/apple.png">
+    <link rel="icon" href="assets/icons/icon-192.png">
     <title>X MP4保存</title>
     <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/platform.js" defer></script>
     <script src="assets/js/utils.js" defer></script>
     <script src="assets/js/api.js" defer></script>
     <script src="assets/js/download.js" defer></script>
@@ -18,7 +24,7 @@
     <main>
       <header>
         <h1>X MP4保存</h1>
-        <small>修正版 v1.6</small>
+        <small>修正版 v1.7</small>
         <p class="muted">
           公開投稿の動画・GIFをMP4形式で保存します。
         </p>
@@ -49,6 +55,12 @@
       </section>
 
       <div id="results"></div>
+      <section class="panel" id="deviceHelp">
+        <h2>端末に合わせた使い方</h2>
+        <p id="deviceInfo" class="muted"></p>
+        <p id="installInfo" class="muted"></p>
+        <button type="button" id="install" hidden>ホーム画面に追加</button>
+      </section>
 
       <p class="muted">自分の投稿や保存の許可がある素材にご利用ください。非公開投稿、削除済み投稿、ライブ配信は対象外です。<a href="https://docs.fxembed.com/" target="_blank" rel="noopener noreferrer">APIについて</a></p>
     </main>
