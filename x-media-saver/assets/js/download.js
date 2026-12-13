@@ -20,7 +20,8 @@ function saveBlob(blob, name) {
 async function getBlob(url, report = () => {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 180000);
-  const max = 150 * 1024 * 1024;
+  const max = platform.maxBytes;
+  const limitMessage = `${max / 1048576}MBを超えるファイルです。元MP4を直接開いて保存してください。`;
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -45,7 +46,7 @@ async function getBlob(url, report = () => {}) {
     }
     const length = response.headers.get('content-length');
     const size = length === null ? null : Number(length);
-    if (size > max || rangeTotal > max) throw Error('150MBを超えるファイルです。');
+    if (size > max || rangeTotal > max) throw Error(limitMessage);
     const reader = response.body?.getReader();
     if (!reader) throw Error('このブラウザーでは直接保存を利用できません。');
     const chunks = [];
@@ -57,7 +58,7 @@ async function getBlob(url, report = () => {}) {
         total += value.byteLength;
         if (total > max) {
           await reader.cancel();
-          throw Error('150MBを超えるファイルです。');
+          throw Error(limitMessage);
         }
         chunks.push(value);
         report(`取得中… ${(total / 1048576).toFixed(2)} MB`);
@@ -77,7 +78,6 @@ async function getBlob(url, report = () => {}) {
     const blob = new Blob(chunks, { type: 'video/mp4' });
     report('ファイルの整合性を確認中…');
     await validateMp4(blob);
-    await checkMp4Preview(blob);
     return blob;
   } catch (e) {
     if (e.name === 'AbortError') throw Error('受信がタイムアウトしました。再取得してください。');
@@ -243,5 +243,11 @@ async function writeMediaFile(prepared) {
   }
 }
 async function blobCRC(blob) {
-  return crc32(new Uint8Array(await blob.arrayBuffer()));
+  // iOSのメモリ負荷を抑えるため1MiB単位で照合する。
+  let crc = 0xffffffff;
+  for (let offset = 0; offset < blob.size; offset += 1048576) {
+    const bytes = new Uint8Array(await blob.slice(offset, offset + 1048576).arrayBuffer());
+    for (const b of bytes) crc = crcTable[(crc ^ b) & 255] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }

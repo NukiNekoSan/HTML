@@ -4,6 +4,11 @@
 // 対象外の構造は無理に書き換えず元データを返す。
 async function normalizeXMp4(blob) {
   await validateMp4(blob);
+  // 補正対象のブランドだけ全体を読み込む。大きいファイルは元データを維持する。
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  if (head.length < 12 || String.fromCharCode(...head.slice(4, 8)) !== 'ftyp' ||
+      !['iso5','iso6'].includes(String.fromCharCode(...head.slice(8, 12))) ||
+      (platform.ios && blob.size > 32 * 1048576)) return blob;
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const v = new DataView(bytes.buffer);
   const str = (p,n=4) => String.fromCharCode(...bytes.subarray(p,p+n));

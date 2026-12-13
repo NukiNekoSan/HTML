@@ -1,5 +1,11 @@
 'use strict';
 
+initPlatform();
+function clearResults() {
+  for (const card of $('results').children) card.dispose?.();
+  $('results').replaceChildren();
+}
+
 $('paste').onclick = async () => {
   try {
     $('url').value = await navigator.clipboard.readText();
@@ -11,7 +17,7 @@ $('paste').onclick = async () => {
 
 $('clear').onclick = () => {
   $('url').value = '';
-  $('results').replaceChildren();
+  clearResults();
   status('');
   $('url').focus();
 };
@@ -20,7 +26,7 @@ $('searchForm').onsubmit = async event => {
   event.preventDefault();
   $('search').disabled = true;
   $('clear').disabled = true;
-  $('results').replaceChildren();
+  clearResults();
   status('取得中…');
 
   try {
