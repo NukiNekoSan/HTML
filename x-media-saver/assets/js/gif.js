@@ -190,9 +190,11 @@ function waitEvent(target, event, action, timeout = 20000) {
   });
 }
 
-async function convertGif(url, maxSize, fps, progress = () => {}) {
-  // 旧UIとの互換性のため引数は残す。変換は元解像度・30fps固定。
-  fps = 30;
+// GIFは1/100秒単位。2/100秒固定なら50fpsを正確に指定できる。
+const GIF_FPS = 50;
+const GIF_DELAY = 2;
+async function convertGif(url, progress = () => {}) {
+  const fps = GIF_FPS;
   const video = el('video');
   video.muted = true;
   video.playsInline = true;
@@ -215,7 +217,7 @@ async function convertGif(url, maxSize, fps, progress = () => {}) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw Error('Canvasを利用できません。');
     const duration = video.duration;
-    const frames = Math.max(1, Math.ceil(duration * fps));
+    const frames = Math.max(1, Math.round(duration * fps));
     const parts = [gifHeader(w, h)];
     let bytes = parts[0].length;
     for (let i = 0; i < frames; i++) {
@@ -225,9 +227,8 @@ async function convertGif(url, maxSize, fps, progress = () => {}) {
       }
       if (video.readyState < 2) await waitEvent(video, 'loadeddata', () => {});
       ctx.drawImage(video, 0, 0, w, h);
-      // 累積時刻の丸めでフレーム間隔の誤差を小さくする。
-      const delay = Math.max(1, Math.round(Math.min((i + 1) / fps, duration) * 100) - Math.round(i / fps * 100));
-      const frame = gifFrame(ctx.getImageData(0, 0, w, h).data, w, h, delay);
+      // 全フレームを20ms固定。元映像より高いfpsでは同じ画像が繰り返される。
+      const frame = gifFrame(ctx.getImageData(0, 0, w, h).data, w, h, GIF_DELAY);
       bytes += frame.length;
       if (bytes > 128 * 1024 * 1024) throw Error('GIFが128MBを超えました。破損防止のため変換を中止しました。MP4保存をご利用ください。');
       parts.push(frame);
