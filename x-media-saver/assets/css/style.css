@@ -139,3 +139,5 @@ progress {
 a {
   color: #90d5ff;
 }
+
+[hidden] { display: none !important; }
