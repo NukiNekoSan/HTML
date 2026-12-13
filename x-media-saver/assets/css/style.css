@@ -141,3 +141,15 @@ a {
 }
 
 [hidden] { display: none !important; }
+
+/* iOSのノッチ・ホームインジケータと入力時の自動拡大への対策 */
+main {
+  padding-top: max(28px, env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+input, select { font-size: 16px; }
+button, .link { touch-action: manipulation; }
+.link { display: flex; align-items: center; justify-content: center; }
+@media (max-width: 420px) { .panel { padding: 14px; } }
